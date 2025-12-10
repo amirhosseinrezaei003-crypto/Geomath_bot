@@ -1,0 +1,97 @@
+import os
+import math
+import sympy as sp
+import numpy as np
+from telegram import Update
+from telegram.ext import Updater, CommandHandler, MessageHandler, Filters, CallbackContext
+
+BOT_TOKEN = os.getenv("8296195832:AAHeMP9r2kiLXVps1zwPtKz0n7cMhDkdgKU")
+
+def start(update: Update, context: CallbackContext):
+    update.message.reply_text(
+        "سلام! 👋\nمن GeoMathBot هستم.\n"
+        "می‌تونم محاسبات ریاضی، شیب خط، عرض از مبدا، و ماشین‌حساب مهندسی انجام بدم.\n\n"
+        "دستورات:
+"
+        "/calc <عبارت> → محاسبه‌ی عددی
+"
+        "/slope x1 y1 x2 y2 → شیب خط
+"
+        "/intercept m x y → عرض از مبدا (b)
+"
+        "/help → راهنما"
+    )
+
+def help_command(update: Update, context: CallbackContext):
+    update.message.reply_text(
+        "📘 راهنمای GeoMathBot:
+"
+        "/calc <عبارت> → حل محاسبات (مثل sin(30) یا 2+3*4)
+"
+        "/slope x1 y1 x2 y2 → محاسبه شیب خط
+"
+        "/intercept m x y → محاسبه عرض از مبدا
+"
+        "می‌تونی فقط عدد یا عبارت ریاضی هم بفرستی، من نتیجه رو حساب می‌کنم!"
+    )
+
+def calc(update: Update, context: CallbackContext):
+    expr = ' '.join(context.args)
+    if not expr:
+        update.message.reply_text("❗ فرمولی وارد نکردی.")
+        return
+    try:
+        result = sp.sympify(expr).evalf()
+        update.message.reply_text(f"✅ نتیجه: {result}")
+    except Exception as e:
+        update.message.reply_text(f"❌ خطا در محاسبه: {e}")
+
+def slope(update: Update, context: CallbackContext):
+    if len(context.args) != 4:
+        update.message.reply_text("فرمت درست: /slope x1 y1 x2 y2")
+        return
+    try:
+        x1, y1, x2, y2 = map(float, context.args)
+        if x2 == x1:
+            update.message.reply_text("❗ خط عمود است، شیب تعریف‌نشده.")
+        else:
+            m = (y2 - y1) / (x2 - x1)
+            update.message.reply_text(f"✅ شیب خط: {m}")
+    except:
+        update.message.reply_text("ورودی نادرست است.")
+
+def intercept(update: Update, context: CallbackContext):
+    if len(context.args) != 3:
+        update.message.reply_text("فرمت درست: /intercept m x y")
+        return
+    try:
+        m, x, y = map(float, context.args)
+        b = y - m * x
+        update.message.reply_text(f"✅ عرض از مبدا: {b}")
+    except:
+        update.message.reply_text("ورودی نادرست است.")
+
+def handle_message(update: Update, context: CallbackContext):
+    text = update.message.text
+    try:
+        result = sp.sympify(text).evalf()
+        update.message.reply_text(f"= {result}")
+    except Exception:
+        update.message.reply_text("متوجه نشدم 😅 لطفاً از دستورات /help استفاده کن.")
+
+def main():
+    updater = Updater(BOT_TOKEN, use_context=True)
+    dp = updater.dispatcher
+
+    dp.add_handler(CommandHandler("start", start))
+    dp.add_handler(CommandHandler("help", help_command))
+    dp.add_handler(CommandHandler("calc", calc))
+    dp.add_handler(CommandHandler("slope", slope))
+    dp.add_handler(CommandHandler("intercept", intercept))
+    dp.add_handler(MessageHandler(Filters.text & ~Filters.command, handle_message))
+
+    updater.start_polling()
+    updater.idle()
+
+if __name__ == "__main__":
+    main()
